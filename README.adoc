@@ -1,0 +1,250 @@
+= Expo + Better Auth + Keycloak Starter (Template)
+:icons: font
+:toc: left
+:toclevels: 3
+
+A starter template for integrating **Expo Router**, **Better Auth**, **Keycloak**, and **PostgreSQL** authentication.
+This project includes:
+
+- Better Auth (email/password, GitHub OAuth, Keycloak generic OAuth)
+- Expo Router with deep linking
+- SecureStore token handling for Better Auth
+- Docker Compose for PostgreSQL + Keycloak
+- Full SSO logout (Better Auth session + Keycloak SSO session)
+- Ready-to-generate Better Auth SQL migrations
+
+This repository is designed as a **template** so developers can quickly bootstrap a mobile app with a complete authentication flow.
+
+'''
+
+== ✨ Features
+
+- 🔐 Better Auth with:
+* Email/password login
+* GitHub OAuth (Better Auth social provider)
+* Keycloak via Generic OAuth (OIDC + PKCE)
+- 📱 Complete Expo Router setup
+- 🔑 Secure deep link handling (`betterauth://`)
+- 💾 PostgreSQL storage for Better Auth
+- 🔁 Full SSO logout using Keycloak’s logout endpoint
+- 🧪 Clean project structure that can be extended easily
+
+
+== 🚀 Getting Started
+
+Follow these steps to get the project fully running.
+
+=== 1. Clone the repository
+
+[source,bash]
+----
+git clone https://github.com/<yourname>/<repo>.git
+cd <repo>
+npm install
+----
+
+== 2. Configure your `.env`
+
+Create a `.env` at the root:
+
+=== Better Auth base URL
+`EXPO_PUBLIC_BETTER_AUTH_URL`=http://10.0.0.15:8081
+
+=== PostgreSQL
+`EXPO_PUBLIC_DATABASE_URL`=postgres://app:app@localhost:5432/db?options=-c%20search_path%3Dauth
+
+=== Secrets (replace with your own)
+`EXPO_PUBLIC_BETTER_AUTH_SECRET`=change-me
+
+=== GitHub Provider
+`EXPO_PUBLIC_GITHUB_CLIENT_ID`=YOUR_CLIENT_ID
+`EXPO_PUBLIC_GITHUB_CLIENT_SECRET`=YOUR_CLIENT_SECRET
+
+=== Keycloak
+`EXPO_PUBLIC_KC_CLIENT_ID`=betterauth-kc
+`EXPO_PUBLIC_KC_SECRET`=KC-SECRET
+`EXPO_PUBLIC_KC_DISCOVERY_URL`=http://<LAN-IP>:<KC-PORT>/realms/betterauth/.well-known/openid-configuration
+
+=== Logout
+`EXPO_PUBLIC_KC_LOGOUT_URL`=http://<LAN-IP>:<KC-PORT>/realms/betterauth/protocol/openid-connect/logout
+`EXPO_PUBLIC_KC_POST_LOGOUT_REDIRECT_URL`=betterauth://logout-complete
+
+== 3. Start PostgreSQL + Keycloak (Docker Compose)
+
+Navigate into the `compose` folder:
+
+[source,bash]
+----
+cd compose
+docker compose up -d
+----
+This starts:
+
+- PostgreSQL database
+- Keycloak identity provider
+
+To check containers:
+
+[source,bash]
+----
+docker ps
+----
+
+== 4. Create the `auth` schema (PostgreSQL)
+
+Open your PostgreSQL client (DataGrip, TablePlus, psql, etc.) and run:
+
+[source,sql]
+----
+CREATE SCHEMA IF NOT EXISTS auth;
+----
+Verify:
+
+[source,sql]
+----
+SELECT schema_name FROM information_schema.schemata;
+----
+You should now see `auth`.
+
+== 5. Generate Better Auth SQL migrations
+
+Follow the official docs:
+https://www.better-auth.com/docs/adapters/postgresql
+
+Run the generator from project root:
+
+[source, bash]
+----
+npx @better-auth/cli@latest generate
+----
+
+This command:
+
+- Reads your `auth.ts` server config
+- Generates SQL migrations inside:
+
+[source, bash]
+----
+better-auth_migrations/
+----
+
+You will see a file like:
+[source, bash]
+----
+2025-11-11T23-54-54.880Z.sql
+----
+
+== 6. Apply the SQL migration to the `auth` schema
+
+Open the generated SQL file and execute it inside PostgreSQL in the auth schema.
+
+Example:
+[source, bash]
+----
+SET search_path TO auth;
+----
+
+Or, in your SQL client:
+
+1. Select database `db`
+2. Set schema to `auth`
+3. Run the entire generated migration file
+4. After running the SQL, you should see tables like:
+
+- `auth.user`
+- `auth.account`
+- `auth.session`
+- `auth.verfication`
+
+== 7. Start Expo
+
+Return to the project root:
+[source, bash]
+----
+npm run start
+----
+
+Select:
+
+- `a` → Android
+- `i` → iOS
+- Scan QR → `Expo Go`
+
+You now have:
+
+- Login with GitHub
+- Login with Keycloak → GitHub inside Keycloak
+- Automatic redirect back into Expo
+- Full SSO logout
+- Working Better Auth session
+- Persistent storage in PostgreSQL
+
+== 🔐 Keycloak Client Setup (Required)
+
+Inside Keycloak → Realm: `<YOUR-REALM>` → Client: `<YOUR-CLIENT>`
+
+=== Redirect URIs (login)
+[source, bash]
+----
+http://10.0.0.15:8081/api/auth/oauth2/callback/keycloak
+betterauth://oauth2/callback/keycloak
+----
+
+=== Post Logout Redirect URIs
+[source, bash]
+----
+betterauth://
+http://10.0.0.15:8081/
+----
+
+=== Web Origins
+[source, bash]
+----
+betterauth://*
+http://10.0.0.15:8081
+exp://*
+----
+
+== 🧪 Full SSO Logout
+
+The template already includes:
+
+- Better Auth logout
+- Keycloak SSO logout (OpenID Connect)
+- Auto-closing browser session
+- Redirect back into the app using deep links
+
+All implemented in:
+[source, bash]
+----
+app/(tabs)/profile.tsx
+----
+
+== 📚 Useful Docs
+
+- Better Auth Docs
+https://www.better-auth.com/docs
+
+- Better Auth PostgreSQL Adapter
+https://www.better-auth.com/docs/adapters/postgresql
+
+- Keycloak Docs
+https://www.keycloak.org/documentation
+
+- Expo Router
+https://expo.github.io/router/docs
+
+== 🤝 Contributing
+
+Feel free to open issues or PRs to help improve this template.
+Especially welcome:
+
+- Backend examples (Quarkus, Node, Go)
+- Better UIs for login screens
+- Different Keycloak setups
+- Docker improvements
+
+== 📄 License
+
+MIT — free to use, modify, and extend.
+
